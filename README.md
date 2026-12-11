@@ -31,26 +31,15 @@
 
 ---
 
-## 安装 / 运行
+## 下载 / 安装
 
-### 安装版（推荐）
+只提供 Windows 安装版，到 Releases 页面下载即可（无需登录）：
 
-```
-installer\TraeWork2API-Setup-1.0.0.exe
-```
+**[⬇ 下载 TraeWork2API-Setup-1.0.0.exe](https://github.com/linlinxaun/traework2api/releases/latest/download/TraeWork2API-Setup-1.0.0.exe)**
 
-安装后从桌面或开始菜单启动。数据保存在 `%LOCALAPPDATA%\TraeWork2API\data`，**覆盖安装不会丢账号**。
-
-### 绿色版
-
-```
-installer\TraeWork2API-1.0.0-win.zip
-```
-
-解压到任意目录，直接运行 `TraeWork2API.exe`。数据保存在 exe 同级的 `data\`。
-
-> 单文件 portable 版每次启动都要把 100MB+ 解压到临时目录，冷启 20 秒以上，已不再提供。
-> 如果确实需要，可自行 `npm run build:portable`。
+- 安装包：`TraeWork2API-Setup-1.0.0.exe`（约 108 MB，NSIS 安装版，可选安装目录、建桌面与开始菜单快捷方式）
+- 安装后从桌面 / 开始菜单启动，数据保存在 `%LOCALAPPDATA%\TraeWork2API\data`，**覆盖安装不会丢账号**
+- 不提供绿色版 / 单文件 portable：portable 每次启动都要把 100MB+ 解压到临时目录，冷启 20 秒以上
 
 ---
 
@@ -88,16 +77,16 @@ npm run build:portable # 单文件 portable（不推荐）
 
 产物：
 
-- `dist\TraeWork2API-Setup-<version>.exe` —— NSIS 安装包（可选安装目录，建桌面/开始菜单快捷方式）
-- `dist\TraeWork2API-<version>-win.zip` —— 绿色版
-- `dist\win-unpacked\` —— 免安装目录，启动最快，可直接分发
+- `dist\TraeWork2API-Setup-<version>.exe` —— NSIS 安装包（发布到 Releases 供下载）
+- `dist\TraeWork2API-<version>-win.zip` —— 绿色版（本仓库不发布）
+- `dist\win-unpacked\` —— 免安装目录，启动最快，本地自测用
 
 ---
 
 ## 目录结构
 
 ```
-raeWork2API/
+traework2api/
 ├─ src/                     # 服务端（纯 Node，无框架）
 │  ├─ server.js             # 启动入口：解析数据目录、监听端口、启动签到与模型刷新
 │  ├─ api.js                # 路由表：/v1/* 与 /api/*
@@ -111,7 +100,7 @@ raeWork2API/
 │  └─ main.js               # 主进程：窗口 + 启动页 + 拉起服务子进程
 ├─ web/                     # 前端静态资源（原生页面 + SPA 资源）
 ├─ build/                   # 打包图标
-├─ installer/               # 已构建的安装包 / 绿色版（体积超 GitHub 限制，见 .gitignore）
+├─ installer/               # 本地构建产物（安装包走 Releases 分发，见 .gitignore）
 ├─ package.json
 └─ package-lock.json
 ```
