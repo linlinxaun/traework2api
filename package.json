@@ -1,0 +1,80 @@
+{
+  "name": "traework2api",
+  "version": "1.0.0",
+  "description": "TraeWork2API · Node.js/Electron 原生窗口版",
+  "main": "electron/main.js",
+  "author": "trae2api",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "server": "node src/server.js",
+    "build": "electron-builder --win nsis zip",
+    "build:portable": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "node-sqlite3-wasm": "^0.8.61"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "cn.trae.traework2api",
+    "productName": "TraeWork2API",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/node-sqlite3-wasm/**"
+    ],
+    "files": [
+      "electron/**",
+      "src/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "web",
+        "to": "web"
+      }
+    ],
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TraeWork2API",
+      "artifactName": "TraeWork2API-Setup-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "TraeWork2API-Portable-${version}.exe",
+      "requestExecutionLevel": "user"
+    },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    }
+  }
+}

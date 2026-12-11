@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>账号 · TraeWork2API 管理台</title>
+<style>
+/* ===== 与原 SPA 完全一致的设计令牌（来自 index-BD0kJoH1.css） ===== */
+:root {
+  --bg: #0c0e12; --card: #14171d; --card-2: #1a1e26; --card-3: #212630; --border: #262c37;
+  --border-soft: #1f242d; --text: #e9edf5; --text-2: #c2c9d6; --text-3: #7e8798;
+  --accent: #23d6a6; --accent-2: #1ab88e; --accent-soft: rgba(35, 214, 166, .13);
+  --accent-grad: linear-gradient(135deg, #23d6a6, #7c5cff);
+  --purple: #7c5cff; --purple-hover: #8f74ff; --purple-soft: rgba(124, 92, 255, .18);
+  --blue: #4b8cff; --green: #23d6a6; --orange: #f0a63a; --red: #f2555a; --pink: #e1568f;
+  --sidebar-w: 212px; --topbar-h: 64px; --radius: 14px; --radius-sm: 9px; --max-w: 1400px;
+  --font: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --hover: #1a1e26; --bg-glass: rgba(12, 14, 18, .85); --row-pad: 12px; --card-pad-y: 18px; --gap: 20px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px;
+       line-height: 1.6; -webkit-font-smoothing: antialiased; min-width: 1024px; }
+a { color: var(--accent); text-decoration: none; cursor: pointer; }
+a:hover { text-decoration: underline; }
+button { font-family: inherit; cursor: pointer; }
+input, select { font-family: inherit; color: var(--text); background: var(--card-2);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); outline: none; font-size: 13px; }
+input:focus, select:focus { border-color: var(--accent); }
+select option { background: var(--card-2); color: var(--text); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2b323b; border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+
+/* ===== 布局：sidebar + main（与原 SPA 一致） ===== */
+.app-layout { display: flex; min-height: 100vh; min-width: 1024px; }
+.sidebar { position: sticky; top: 0; height: 100vh; width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--card); border-right: 1px solid var(--border); display: flex;
+  flex-direction: column; padding: 20px 14px 16px; z-index: 20; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; }
+.brand-logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-grad);
+  color: #06281f; font-weight: 800; font-size: 17px; display: flex; align-items: center;
+  justify-content: center; flex-shrink: 0; }
+.brand-name { font-size: 15px; font-weight: 700; letter-spacing: .2px; color: var(--text); }
+.nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.nav-item { position: relative; display: flex; align-items: center; gap: 11px; height: 40px;
+  padding: 0 12px; border-radius: var(--radius-sm); color: var(--text-3); font-size: 14px;
+  font-weight: 500; text-decoration: none; transition: background .18s, color .18s; }
+.nav-item:hover { background: var(--card-2); color: var(--text-2); text-decoration: none; }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-item.active:before { content: ""; position: absolute; left: -14px; top: 50%;
+  transform: translateY(-50%); width: 3px; height: 20px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.nav-icon { width: 18px; height: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.nav-icon svg { stroke-width: 1.75; }
+.nav-label { flex: 1; min-width: 0; }
+.sidebar-foot { display: flex; align-items: center; gap: 7px; padding: 12px 8px 0;
+  border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); }
+.foot-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px #22c55eb3; }
+.layout-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar { height: var(--topbar-h); flex-shrink: 0; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 32px; background: var(--bg-glass);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 15; }
+.topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.titles { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.title { font-size: 21px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.sub { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.layout-content { flex: 1; padding: 24px 32px 48px; width: 100%; max-width: var(--max-w); margin: 0 auto; }
+.icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== 卡片 / 统计卡（复刻 Card 与 StatCard） ===== */
+.page { display: flex; flex-direction: column; gap: 20px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  display: flex; flex-direction: column; min-width: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; }
+.card-title { font-size: 17px; font-weight: 700; letter-spacing: .2px; color: var(--text); }
+.card-sub { font-size: 11.5px; color: var(--text-3); margin-top: 3px; }
+.card-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.card-body { padding: 0 20px 20px; min-width: 0; }
+.card.no-pad .card-body { padding: 0; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stat-head { display: flex; align-items: center; gap: 9px; }
+.stat-icon { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; color: var(--accent); flex-shrink: 0; }
+.stat-icon svg { width: 14px; height: 14px; }
+.stat-label { font-size: 12.5px; color: var(--text-2); }
+.stat-value { font-size: 27px; font-weight: 700; color: var(--text); line-height: 1.15;
+  letter-spacing: -.4px; word-break: break-all; }
+.stat-foot { display: flex; align-items: center; gap: 8px; min-height: 20px; flex-wrap: wrap; }
+.stat-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; line-height: 1.5; }
+.stat-badge.accent { background: var(--accent-soft); color: var(--accent); }
+.stat-badge.green { background: #22c55e21; color: var(--green); }
+.stat-badge.orange { background: #f59e0b21; color: var(--orange); }
+.stat-badge.red { background: #ef444421; color: var(--red); }
+.stat-badge.purple { background: #7c5cff29; color: #9d86ff; }
+.stat-hint { font-size: 11.5px; color: var(--text-3); }
+
+/* ===== 按钮（复刻 Btn） ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: var(--radius-sm); border: 1px solid transparent; font-size: 13px; font-weight: 600;
+  padding: 8px 16px; transition: all .15s; white-space: nowrap; line-height: 1.4; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 7px; }
+.btn-primary { background: var(--purple); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--purple-hover); }
+.btn-default { background: var(--card-2); border-color: var(--border); color: var(--text-2); }
+.btn-default:hover:not(:disabled) { color: var(--text); border-color: var(--text-3); background: var(--border); }
+.btn-accent { background: var(--accent-soft); color: var(--accent); border-color: #23d6a64d; }
+.btn-accent:hover:not(:disabled) { background: #23d6a633; border-color: var(--accent); }
+.btn-ghost { background: transparent; color: var(--text-2); border-color: var(--border); }
+.btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--text-3); }
+.btn-danger { background: #ef44441f; color: var(--red); border-color: #ef44444d; }
+.btn-danger:hover:not(:disabled) { background: #ef444433; }
+.spinner { width: 12px; height: 12px; border: 2px solid currentColor; border-top-color: transparent;
+  border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== 徽章（复刻 badge） ===== */
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600;
+  padding: 2px 9px; border-radius: 999px; line-height: 1.6; white-space: nowrap; }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.b-green { background: var(--accent-soft); color: var(--green); }
+.b-orange { background: #f0a63a24; color: var(--orange); }
+.b-red { background: #f2555a24; color: var(--red); }
+.b-accent { background: var(--accent-soft); color: var(--accent); }
+.b-purple { background: var(--purple-soft); color: #9d86ff; }
+.b-gray { background: #7e879824; color: var(--text-3); }
+.b-blue { background: #4b8cff29; color: #7eb0ff; }
+.use-tag { display: inline-flex; align-items: center; height: 26px; padding: 0 9px;
+  border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent); white-space: nowrap; }
+
+/* ===== 账号独立方形卡片（每账号一张正方形磁贴，直接铺在页面底色上） ===== */
+.acc-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.acc-section-head { display: flex; align-items: baseline; gap: 10px; padding: 0 2px; }
+.acc-grid { display: grid; grid-template-columns: repeat(auto-fill, 320px); gap: 16px; justify-content: start; }
+.acc-card { position: relative; aspect-ratio: 1 / 1; background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px; display: grid; grid-template-rows: auto auto 1fr auto auto;
+  gap: 12px; min-width: 0; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.acc-main, .acc-foot { display: contents; }
+.acc-card:hover { border-color: var(--text-3); transform: translateY(-2px); box-shadow: 0 10px 26px #0000004d; }
+.acc-card.row-active { background: var(--accent-soft); border-color: var(--accent); }
+.acc-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; color: #fff; font-size: 14px;
+  font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: var(--accent-grad); }
+.acc-idbox { min-width: 0; flex: 1; }
+.acc-nick { color: var(--text); font-weight: 600; font-size: 14px; display: flex; align-items: center;
+  gap: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-uid { color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-badges { display: flex; gap: 6px; flex-wrap: wrap; align-content: flex-start; }
+.acc-credits { align-self: center; background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 13px; display: flex; align-items: center; gap: 10px; }
+.acc-credits .cc-num { font-size: 22px; font-weight: 800; color: var(--accent); line-height: 1; }
+.acc-credits .cc-total { font-size: 12px; color: var(--text-3); }
+.acc-credits .cc-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.acc-credits .cc-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.acc-credits .cc-bar i.low { background: var(--orange); }
+.acc-credits .cc-bar i.zero { background: var(--red); }
+.acc-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; }
+.acc-meta b { color: var(--text-2); font-weight: 500; }
+.acc-ops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.acc-ops .btn { width: 100%; padding: 6px 0; font-size: 12px; border-radius: 7px; }
+
+/* ===== 签到区（沿用 AccountsView 样式） ===== */
+.checkin-body { display: flex; flex-direction: column; gap: 16px; }
+.checkin-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.checkin-credits { display: flex; align-items: baseline; gap: 10px; }
+.cc-num { font-size: 34px; font-weight: 800; color: var(--accent); line-height: 1; }
+.cc-label { font-size: 12.5px; color: var(--text-3); }
+.checkin-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.week-cell { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 9px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.week-cell.checked { border-color: var(--accent); background: var(--accent-soft); }
+.week-cell.today { box-shadow: inset 0 0 0 1px var(--accent); }
+.week-day { font-size: 11px; color: var(--text-3); }
+.week-date { font-size: 14px; font-weight: 700; color: var(--text-2); }
+.week-cell.checked .week-date { color: var(--text); }
+.week-mark { color: var(--accent); display: flex; align-items: center; justify-content: center; height: 15px; }
+.week-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); opacity: .6; }
+.week-credits { font-size: 10.5px; color: var(--green); height: 14px; }
+.checkin-foot { display: flex; align-items: center; justify-content: space-between;
+  padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.auto-row { display: flex; align-items: center; gap: 9px; }
+.auto-label { font-size: 12.5px; color: var(--text-2); }
+.toggle { width: 38px; height: 21px; border-radius: 999px; background: #2a313a;
+  border: 1px solid var(--border); position: relative; transition: background .18s, border-color .18s;
+  flex-shrink: 0; padding: 0; }
+.toggle:disabled { opacity: .5; cursor: not-allowed; }
+.knob { position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--text-3); transition: transform .18s, background .18s; }
+.toggle.on { background: var(--accent-soft); border-color: var(--accent); }
+.toggle.on .knob { transform: translate(17px); background: var(--accent); }
+
+/* ===== 空态 / toast（复刻） ===== */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 12px; }
+.empty-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--card-2);
+  border: 1px solid var(--border); color: var(--text-3); display: flex; align-items: center; justify-content: center; }
+.empty-text { font-size: 13px; color: var(--text-2); }
+.toast-host { position: fixed; top: 76px; right: 24px; z-index: 200; display: flex;
+  flex-direction: column; gap: 10px; pointer-events: none; }
+.toast-item { display: flex; align-items: center; gap: 9px; background: var(--card-2);
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; font-size: 13px;
+  color: var(--text); box-shadow: 0 12px 32px #00000073; max-width: 340px; }
+.t-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.t-success .t-dot { background: var(--green); box-shadow: 0 0 6px #22c55ecc; }
+.t-error .t-dot { background: var(--red); box-shadow: 0 0 6px #ef4444cc; }
+.t-info .t-dot { background: var(--accent); box-shadow: 0 0 6px #23d6a6cc; }
+.toast-anim { animation: toast-in .25s ease; }
+@keyframes toast-in { from { opacity: 0; transform: translate(24px); } to { opacity: 1; transform: none; } }
+.st-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.st-on { color: var(--green); }
+.st-on .st-dot { background: var(--green); box-shadow: 0 0 6px #22c55eb3; }
+.st-off { color: var(--text-3); }
+.st-off .st-dot { background: var(--text-3); }
+.st-err { color: var(--red); }
+.st-err .st-dot { background: var(--red); box-shadow: 0 0 6px #ef4444b3; }
+.status-cell { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">T</div>
+      <div class="brand-name">TraeWork2API</div>
+    </div>
+    <nav class="nav">
+      <a class="nav-item" href="/"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="nav-label">概览</span></a>
+      <a class="nav-item active" href="/accounts"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="nav-label">账号</span></a>
+      <a class="nav-item" href="/models-page"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2"/><path d="M15 2v2"/><path d="M9 20v2"/><path d="M15 20v2"/><path d="M2 9h2"/><path d="M2 15h2"/><path d="M20 9h2"/><path d="M20 15h2"/></svg></span><span class="nav-label">模型</span></a>
+      <a class="nav-item" href="/#/records"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span><span class="nav-label">记录</span></a>
+      <a class="nav-item" href="/#/settings"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label">设置</span></a>
+    </nav>
+    <div class="sidebar-foot"><span class="foot-dot"></span><span id="footInfo">网关运行中</span></div>
+  </aside>
+  <div class="layout-main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="titles"><span class="title">账号</span><span class="sub">凭证、积分与签到管理</span></div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-default btn-sm" id="btnScan"><svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>刷新积分</span></button>
+        <button class="btn btn-primary btn-sm" id="btnCheckin"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span>立即签到</span></button>
+      </div>
+    </header>
+    <main class="layout-content">
+      <div class="page">
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <!-- 账号：每个账号一张独立方形卡片，不再套外层列表面板 -->
+        <section class="acc-section">
+          <div class="acc-section-head">
+            <span class="card-title">账号列表</span>
+            <span class="card-sub">共 <span id="accCount">0</span> 个账号 · 当前活跃账号高亮显示</span>
+          </div>
+          <div class="acc-grid" id="accGrid"></div>
+        </section>
+
+        <!-- 签到区（沿用原布局） -->
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">签到日历</div><div class="card-sub" id="checkinSub">加载中…</div></div>
+            <div class="card-actions" id="checkinActions"></div>
+          </div>
+          <div class="card-body"><div class="checkin-body" id="checkinBody"></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast-host" id="toastHost"></div>
+
+<script>
+const ICONS = {
+  check: '<svg class="icon" viewBox="0 0 24 24" style="width:15px;height:15px"><polyline points="20 6 9 17 4 12"/></svg>',
+};
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function fmtCredits(v) {
+  if (v == null || v < 0) return "未查到";
+  const n = Number(v);
+  return n % 1 ? n.toFixed(2) : String(n);
+}
+function fmtNum(n) {
+  return Number(n || 0).toLocaleString("zh-CN");
+}
+function timeAgo(ts) {
+  if (!ts) return "从未活跃";
+  const d = Date.now() / 1000 - ts;
+  if (d < 60) return Math.max(1, Math.floor(d)) + " 秒前";
+  if (d < 3600) return Math.floor(d / 60) + " 分钟前";
+  if (d < 86400) return Math.floor(d / 3600) + " 小时前";
+  return Math.floor(d / 86400) + " 天前";
+}
+function toast(msg, type) {
+  const host = document.getElementById("toastHost");
+  const el = document.createElement("div");
+  el.className = "toast-item toast-anim t-" + (type || "info");
+  el.innerHTML = '<span class="t-dot"></span><span>' + esc(msg) + "</span>";
+  host.appendChild(el);
+  setTimeout(function () { el.remove(); }, 3200);
+}
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const d = await r.json().catch(function () { return {}; });
+  if (!r.ok) throw new Error((d.error && d.error.message) || ("HTTP " + r.status));
+  return d;
+}
+function avatarColor(uid) {
+  const hues = ["linear-gradient(135deg,#23d6a6,#7c5cff)", "linear-gradient(135deg,#4b8cff,#7c5cff)",
+                "linear-gradient(135deg,#f0a63a,#e1568f)", "linear-gradient(135deg,#23d6a6,#4b8cff)"];
+  let h = 0;
+  for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return hues[h % hues.length];
+}
+function badgeFor(a) {
+  if (a.credits_state === "unsupported") return '<span class="badge b-gray">国际区</span>';
+  if (a.credits_state === "unknown") return '<span class="badge b-gray">积分未查到</span>';
+  if (a.credits_state === "exhausted") return '<span class="badge b-red">积分耗尽</span>';
+  if (a.credits_state === "low") return '<span class="badge b-orange">积分偏低</span>';
+  return '<span class="badge b-green">积分充足</span>';
+}
+function tokenBadge(a) {
+  if (a.token_state === "expired") return '<span class="badge b-red">令牌过期</span>';
+  if (a.token_state === "expiring") return '<span class="badge b-orange">即将过期</span>';
+  return '<span class="badge b-green">令牌有效</span>';
+}
+function accCard(a) {
+  const name = a.nickname || a.uid;
+  const total = a.credits_total > 0 ? a.credits_total : null;
+  let pct = 0, cls = "";
+  if (a.credits != null && a.credits >= 0) {
+    pct = Math.min(100, Math.max(2, a.credits / (total || 300) * 100));
+    cls = a.credits_state === "exhausted" ? "zero" : a.credits_state === "low" ? "low" : "";
+  }
+  const stCls = a.status === "online" ? "st-on" : a.status === "error" ? "st-err" : "st-off";
+  const stText = a.status === "online" ? "在线" : a.status === "error" ? "异常" : "离线";
+  return '<div class="acc-card' + (a.active ? " row-active" : "") + '" data-uid="' + esc(a.uid) + '">'
+    + '<div class="acc-main">'
+    + '<div class="acc-head"><div class="avatar" style="background:' + avatarColor(a.uid) + '">' + esc(name.slice(0, 1).toUpperCase()) + "</div>"
+    + '<div class="acc-idbox"><div class="acc-nick">' + esc(name) + (a.active ? '<span class="use-tag">当前活跃</span>' : "") + "</div>"
+    + '<div class="acc-uid mono" title="' + esc(a.uid) + '">' + esc(a.uid) + "</div></div></div>"
+    + '<div class="acc-badges">'
+    + (a.enabled ? '<span class="badge b-green">已启用</span>' : '<span class="badge b-gray">已停用</span>')
+    + '<span class="status-cell ' + stCls + '"><span class="st-dot"></span>' + stText + "</span>"
+    + tokenBadge(a) + badgeFor(a)
+    + '<span class="badge b-gray">' + (a.region === "intl" ? "国际区" : "国内区") + "</span>"
+    + '<span class="badge b-purple">权重 ' + (a.weight || 100) + "</span></div>"
+    + '<div class="acc-credits"><span class="cc-num num">' + fmtCredits(a.credits) + "</span>"
+    + '<span class="cc-total">/ ' + (total ? fmtCredits(total) : "-") + "</span>"
+    + '<div class="cc-bar"><i class="' + cls + '" style="width:' + pct + '%"></i></div></div>'
+    + '</div>'
+    + '<div class="acc-foot">'
+    + '<div class="acc-meta"><span>最近活跃 <b>' + timeAgo(a.last_seen) + "</b></span>"
+    + "<span>过期 " + (a.expires_at ? new Date(a.expires_at * 1000).toLocaleDateString("zh-CN") : "-") + "</span></div>"
+    + '<div class="acc-ops">'
+    + '<button class="btn btn-default" data-act="switch">切换</button>'
+    + '<button class="btn btn-default" data-act="refresh">刷新</button>'
+    + '<button class="btn btn-accent" data-act="test">测积分</button>'
+    + '<button class="btn btn-danger" data-act="delete">删除</button>'
+    + "</div></div></div>";
+}
+function renderStats(accounts, st) {
+  const online = accounts.filter(function (a) { return a.status === "online"; }).length;
+  const enabled = accounts.filter(function (a) { return a.enabled; }).length;
+  const okC = accounts.filter(function (a) { return a.credits != null && a.credits >= 0; });
+  const totalCredits = okC.reduce(function (s, a) { return s + a.credits; }, 0);
+  document.getElementById("statsGrid").innerHTML =
+    '<div class="stat-card"><div class="stat-head"><span class="stat-icon" style="background:var(--accent-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span class="stat-label">账号总数</span></div><div class="stat-value num">' + accounts.length + '</div><div class="stat-foot"><span class="stat-badge accent">' + enabled + " 已启用</span></div></div>"
+    + '<div class="stat-card"><div class="stat-head"><span class="stat-icon" style="background:rgba(35,214,166,.14)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="20 6 9 17 4 12"/></svg></span><span class="stat-label">在线账号</span></div><div class="stat-value num">' + online + '</div><div class="stat-foot"><span class="stat-hint">status = online</span></div></div>'
+    + '<div class="stat-card"><div class="stat-head"><span class="stat-icon" style="background:rgba(124,92,255,.16)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg></span><span class="stat-label">积分合计</span></div><div class="stat-value num">' + (okC.length ? fmtCredits(totalCredits) : "未查到") + '</div><div class="stat-foot"><span class="stat-hint">' + okC.length + " 个账号已查询</span></div></div>"
+    + '<div class="stat-card"><div class="stat-head"><span class="stat-icon" style="background:#f59e0b21"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="stat-label">当前活跃</span></div><div class="stat-value">' + esc((st && st.active) || "-") + '</div><div class="stat-foot"><span class="stat-hint">active account</span></div></div>';
+  document.getElementById("accCount").textContent = accounts.length;
+}
+const WEEK_DAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+function renderCheckin(d) {
+  document.getElementById("checkinSub").textContent =
+    "连续签到 " + (d.streak || 0) + " 天 · 今日获得 " + fmtCredits(d.today_credits) + " 积分";
+  document.getElementById("checkinActions").innerHTML =
+    '<span class="auto-row"><button class="toggle' + (d.auto ? " on" : "") + '" id="autoToggle" ' + (d.auto ? "" : "") + '><span class="knob"></span></button><span class="auto-label">自动签到</span></span>';
+  const week = (d.week || []).map(function (w) {
+    const dt = new Date(w.date + "T00:00:00");
+    const isToday = w.date === new Date().toISOString().slice(0, 10);
+    return '<div class="week-cell' + (w.checked ? " checked" : "") + (isToday ? " today" : "") + '" title="' + w.date + '">'
+      + '<span class="week-day">' + WEEK_DAYS[dt.getDay()] + "</span>"
+      + '<span class="week-date num">' + dt.getDate() + "</span>"
+      + '<span class="week-mark">' + (w.checked ? ICONS.check : '<span class="week-dot"></span>') + "</span>"
+      + '<span class="week-credits">' + (w.checked && w.credits ? "+" + fmtCredits(w.credits) : "") + "</span></div>";
+  }).join("");
+  const recs = (d.records || []).slice(0, 8).map(function (r) {
+    return '<div class="cr-item" style="display:flex;align-items:center;gap:12px;background:var(--card-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12.5px">'
+      + '<span class="cr-date" style="color:var(--text-2);width:92px;flex-shrink:0">' + esc(r.date) + "</span>"
+      + '<span class="cr-credits" style="color:var(--green);font-weight:600;width:60px;flex-shrink:0">' + (r.ok ? "+" + fmtCredits(r.credits) : "-") + "</span>"
+      + '<span style="color:var(--text-3);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.message || "") + "</span></div>";
+  }).join("");
+  document.getElementById("checkinBody").innerHTML =
+    '<div class="checkin-top"><div class="checkin-credits"><span class="cc-num num">' + fmtCredits(d.today_credits) + '</span><span class="cc-label">今日签到积分</span></div>'
+    + '<div class="checkin-badges"><span class="badge ' + (d.auto ? "b-green" : "b-gray") + '">' + (d.auto ? "自动签到已开启" : "自动签到已关闭") + '</span><span class="badge b-accent">连续 ' + (d.streak || 0) + " 天</span></div></div>"
+    + '<div class="week">' + week + "</div>"
+    + (recs ? '<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border-soft);padding-top:12px;max-height:220px;overflow-y:auto">' + recs + "</div>" : "");
+  document.getElementById("autoToggle").addEventListener("click", async function () {
+    const next = !this.classList.contains("on");
+    try {
+      await api("/api/config", { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ checkin: { auto: next } }) });
+      toast(next ? "自动签到已开启" : "自动签到已关闭", "success");
+      loadCheckin();
+    } catch (e) { toast("保存失败：" + e.message, "error"); }
+  });
+}
+async function loadAccounts() {
+  try {
+    const [d, hist] = await Promise.all([api("/api/accounts"), api("/api/checkin/history")]);
+    const accounts = d.accounts || [];
+    const active = accounts.find(function (a) { return a.active; });
+    renderStats(accounts, { active: active ? (active.nickname || active.uid) : "-" });
+    document.getElementById("accGrid").innerHTML = accounts.length
+      ? accounts.map(accCard).join("")
+      : '<div class="empty" style="grid-column:1/-1"><div class="empty-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div class="empty-text">暂无账号</div><div class="empty-text" style="color:var(--text-3);font-size:12px">请到概览页扫码登录添加</div></div>';
+    renderCheckin(hist);
+  } catch (e) {
+    document.getElementById("accGrid").innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="empty-text">加载失败：' + esc(e.message) + "</div></div>";
+  }
+}
+async function loadCheckin() {
+  try {
+    const hist = await api("/api/checkin/history");
+    renderCheckin(hist);
+  } catch (e) { /* 静默 */ }
+}
+document.getElementById("accGrid").addEventListener("click", async function (ev) {
+  const btn = ev.target.closest(".acc-ops .btn");
+  if (!btn) return;
+  const uid = btn.closest(".acc-card").dataset.uid;
+  const act = btn.dataset.act;
+  btn.disabled = true;
+  try {
+    if (act === "delete") {
+      if (!confirm("确定删除账号 " + uid + " ？此操作不可恢复。")) { btn.disabled = false; return; }
+      await api("/api/accounts/" + encodeURIComponent(uid), { method: "DELETE" });
+      toast("已删除账号 " + uid, "success");
+    } else if (act === "switch") {
+      const r = await api("/api/accounts/" + encodeURIComponent(uid) + "/switch", { method: "POST" });
+      toast(r.ok ? "已切换到 " + uid + (r.message ? "：" + r.message : "") : "切换失败：" + (r.message || ""), r.ok ? "success" : "error");
+    } else if (act === "refresh") {
+      await api("/api/accounts/" + encodeURIComponent(uid) + "/refresh", { method: "POST" });
+      toast("已刷新令牌 " + uid, "success");
+    } else if (act === "test") {
+      const r = await api("/api/accounts/" + encodeURIComponent(uid) + "/test", { method: "POST" });
+      toast(r.ok ? "连接正常 · 积分 " + fmtCredits(r.credits) + " · " + r.latency_ms + "ms" : "测试失败：" + r.message, r.ok ? "success" : "error");
+    }
+    await loadAccounts();
+  } catch (e) {
+    toast(act + " 失败：" + e.message, "error");
+    btn.disabled = false;
+  }
+});
+document.getElementById("btnScan").addEventListener("click", async function () {
+  const b = this;
+  b.disabled = true;
+  b.querySelector("span").textContent = "扫描中…";
+  try {
+    const r = await api("/api/credits/scan", { method: "POST" });
+    toast("积分扫描完成（" + Object.keys(r.results || {}).length + " 个账号）", "success");
+    await loadAccounts();
+  } catch (e) { toast("扫描失败：" + e.message, "error"); }
+  b.disabled = false;
+  b.querySelector("span").textContent = "刷新积分";
+});
+document.getElementById("btnCheckin").addEventListener("click", async function () {
+  const b = this;
+  b.disabled = true;
+  b.querySelector("span").textContent = "签到中…";
+  try {
+    const r = await api("/api/checkin/run", { method: "POST" });
+    const results = r.results || [];
+    const ok = results.filter(function (x) { return x.status === "ok" || x.status === "already"; }).length;
+    toast("签到完成：" + ok + "/" + results.length + " 成功", ok > 0 ? "success" : "error");
+    await loadAccounts();
+  } catch (e) { toast("签到失败：" + e.message, "error"); }
+  b.disabled = false;
+  b.querySelector("span").textContent = "立即签到";
+});
+(async function () {
+  try {
+    const info = await api("/api/system/info");
+    document.getElementById("footInfo").textContent = "端口 " + info.port + " · 运行中";
+  } catch (e) { /* ignore */ }
+})();
+loadAccounts();
+</script>
+</body>
+</html>

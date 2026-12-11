@@ -1,0 +1,26 @@
+# 依赖与构建产物
+node_modules/
+dist/
+publish-node/
+.verifydata/
+.uitest/
+*.log
+
+# 运行时数据（含密钥与账号，绝对不能提交）
+data/
+**/data/
+runtime.json
+secret.key
+gateway_key.txt
+trae2api.db
+trae2api.db.lock
+
+# 安装包体积超过 GitHub 单文件 100MB 限制，《发布到 Releases》而不是提交到仓库
+installer/*.exe
+installer/*.zip
+installer/*.blockmap
+installer/*.7z
+
+# 系统
+.DS_Store
+Thumbs.db

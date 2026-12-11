@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型 · TraeWork2API 管理台</title>
+<style>
+/* ===== 与原 SPA 完全一致的设计令牌（来自 index-BD0kJoH1.css） ===== */
+:root {
+  --bg: #0c0e12; --card: #14171d; --card-2: #1a1e26; --card-3: #212630; --border: #262c37;
+  --border-soft: #1f242d; --text: #e9edf5; --text-2: #c2c9d6; --text-3: #7e8798;
+  --accent: #23d6a6; --accent-2: #1ab88e; --accent-soft: rgba(35, 214, 166, .13);
+  --accent-grad: linear-gradient(135deg, #23d6a6, #7c5cff);
+  --purple: #7c5cff; --purple-hover: #8f74ff; --purple-soft: rgba(124, 92, 255, .18);
+  --blue: #4b8cff; --green: #23d6a6; --orange: #f0a63a; --red: #f2555a; --pink: #e1568f;
+  --sidebar-w: 212px; --topbar-h: 64px; --radius: 14px; --radius-sm: 9px; --max-w: 1400px;
+  --font: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --hover: #1a1e26; --bg-glass: rgba(12, 14, 18, .85); --row-pad: 12px; --card-pad-y: 18px; --gap: 20px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px;
+       line-height: 1.6; -webkit-font-smoothing: antialiased; min-width: 1024px; }
+a { color: var(--accent); text-decoration: none; cursor: pointer; }
+a:hover { text-decoration: underline; }
+button { font-family: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; color: var(--text); background: var(--card-2);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); outline: none; font-size: 13px; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--text-3); }
+select option { background: var(--card-2); color: var(--text); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2b323b; border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+
+/* ===== 布局 ===== */
+.app-layout { display: flex; min-height: 100vh; min-width: 1024px; }
+.sidebar { position: sticky; top: 0; height: 100vh; width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--card); border-right: 1px solid var(--border); display: flex;
+  flex-direction: column; padding: 20px 14px 16px; z-index: 20; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; }
+.brand-logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-grad);
+  color: #06281f; font-weight: 800; font-size: 17px; display: flex; align-items: center;
+  justify-content: center; flex-shrink: 0; }
+.brand-name { font-size: 15px; font-weight: 700; letter-spacing: .2px; color: var(--text); }
+.nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.nav-item { position: relative; display: flex; align-items: center; gap: 11px; height: 40px;
+  padding: 0 12px; border-radius: var(--radius-sm); color: var(--text-3); font-size: 14px;
+  font-weight: 500; text-decoration: none; transition: background .18s, color .18s; }
+.nav-item:hover { background: var(--card-2); color: var(--text-2); text-decoration: none; }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-item.active:before { content: ""; position: absolute; left: -14px; top: 50%;
+  transform: translateY(-50%); width: 3px; height: 20px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.nav-icon { width: 18px; height: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.nav-icon svg { stroke-width: 1.75; }
+.nav-label { flex: 1; min-width: 0; }
+.sidebar-foot { display: flex; align-items: center; gap: 7px; padding: 12px 8px 0;
+  border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); }
+.foot-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px #22c55eb3; }
+.layout-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar { height: var(--topbar-h); flex-shrink: 0; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 32px; background: var(--bg-glass);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 15; }
+.topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.titles { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.title { font-size: 21px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.sub { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.layout-content { flex: 1; padding: 24px 32px 48px; width: 100%; max-width: var(--max-w); margin: 0 auto; }
+.icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== 卡片 / 统计卡 ===== */
+.page { display: flex; flex-direction: column; gap: 20px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  display: flex; flex-direction: column; min-width: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; }
+.card-title { font-size: 17px; font-weight: 700; letter-spacing: .2px; color: var(--text); }
+.card-sub { font-size: 11.5px; color: var(--text-3); margin-top: 3px; }
+.card-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.card-body { padding: 0 20px 20px; min-width: 0; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stat-head { display: flex; align-items: center; gap: 9px; }
+.stat-icon { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; color: var(--accent); flex-shrink: 0; }
+.stat-icon svg { width: 14px; height: 14px; }
+.stat-label { font-size: 12.5px; color: var(--text-2); }
+.stat-value { font-size: 27px; font-weight: 700; color: var(--text); line-height: 1.15;
+  letter-spacing: -.4px; word-break: break-all; }
+.stat-foot { display: flex; align-items: center; gap: 8px; min-height: 20px; flex-wrap: wrap; }
+.stat-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; line-height: 1.5; }
+.stat-badge.accent { background: var(--accent-soft); color: var(--accent); }
+.stat-badge.green { background: #22c55e21; color: var(--green); }
+.stat-badge.purple { background: #7c5cff29; color: #9d86ff; }
+.stat-hint { font-size: 11.5px; color: var(--text-3); }
+
+/* ===== 按钮 ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: var(--radius-sm); border: 1px solid transparent; font-size: 13px; font-weight: 600;
+  padding: 8px 16px; transition: all .15s; white-space: nowrap; line-height: 1.4; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 7px; }
+.btn-primary { background: var(--purple); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--purple-hover); }
+.btn-default { background: var(--card-2); border-color: var(--border); color: var(--text-2); }
+.btn-default:hover:not(:disabled) { color: var(--text); border-color: var(--text-3); background: var(--border); }
+.btn-accent { background: var(--accent-soft); color: var(--accent); border-color: #23d6a64d; }
+.btn-accent:hover:not(:disabled) { background: #23d6a633; border-color: var(--accent); }
+.spinner { width: 12px; height: 12px; border: 2px solid currentColor; border-top-color: transparent;
+  border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== 徽章 ===== */
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600;
+  padding: 2px 9px; border-radius: 999px; line-height: 1.6; white-space: nowrap; }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.b-green { background: var(--accent-soft); color: var(--green); }
+.b-orange { background: #f0a63a24; color: var(--orange); }
+.b-red { background: #f2555a24; color: var(--red); }
+.b-accent { background: var(--accent-soft); color: var(--accent); }
+.b-purple { background: var(--purple-soft); color: #9d86ff; }
+.b-gray { background: #7e879824; color: var(--text-3); }
+.b-blue { background: #4b8cff29; color: #7eb0ff; }
+.tag { font-size: 11.5px; color: var(--text-2); background: var(--card-2); border: 1px solid var(--border);
+  padding: 3px 10px; border-radius: 999px; }
+
+/* ===== 模型独立方形卡片（每模型一张正方形磁贴） ===== */
+.model-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.model-section-head { display: flex; align-items: baseline; gap: 10px; padding: 0 2px; }
+.model-grid { display: grid; grid-template-columns: repeat(auto-fill, 208px); gap: 16px; justify-content: start; }
+.model-card { position: relative; aspect-ratio: 1 / 1; background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 10px; text-align: center; min-width: 0; cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s; }
+.model-card:hover { border-color: var(--text-3); transform: translateY(-2px); box-shadow: 0 10px 26px #0000004d; }
+.model-card:active { transform: translateY(0); }
+.model-card.copied { border-color: var(--accent); background: var(--accent-soft); }
+.mc-copy { position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; color: var(--text-3);
+  background: var(--card-2); border: 1px solid var(--border); opacity: 0;
+  transition: opacity .15s, color .15s, border-color .15s; }
+.mc-copy svg { width: 12px; height: 12px; }
+.model-card:hover .mc-copy { opacity: 1; }
+.model-card.copied .mc-copy { opacity: 1; color: var(--accent); border-color: var(--accent); }
+
+.mc-icon { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; display: flex;
+  align-items: center; justify-content: center; }
+.mc-icon svg { width: 22px; height: 22px; }
+.mc-icon.c0 { background: var(--accent-soft); color: var(--accent); }
+.mc-icon.c1 { background: var(--purple-soft); color: #9d86ff; }
+.mc-icon.c2 { background: #4b8cff29; color: #7eb0ff; }
+.mc-icon.c3 { background: #f0a63a24; color: var(--orange); }
+.mc-name { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.4; word-break: break-all;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
+.mc-sub { font-size: 11.5px; color: var(--text-3); }
+.mc-hint { font-size: 10.5px; color: var(--text-3); opacity: 0; margin-top: -4px; transition: opacity .15s; }
+.model-card:hover .mc-hint { opacity: .8; }
+
+/* ===== 空态 / toast ===== */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 12px; }
+.empty-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--card-2);
+  border: 1px solid var(--border); color: var(--text-3); display: flex; align-items: center; justify-content: center; }
+.empty-text { font-size: 13px; color: var(--text-2); }
+.toast-host { position: fixed; top: 76px; right: 24px; z-index: 200; display: flex;
+  flex-direction: column; gap: 10px; pointer-events: none; }
+.toast-item { display: flex; align-items: center; gap: 9px; background: var(--card-2);
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; font-size: 13px;
+  color: var(--text); box-shadow: 0 12px 32px #00000073; max-width: 340px; }
+.t-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.t-success .t-dot { background: var(--green); box-shadow: 0 0 6px #22c55ecc; }
+.t-error .t-dot { background: var(--red); box-shadow: 0 0 6px #ef4444cc; }
+.t-info .t-dot { background: var(--accent); box-shadow: 0 0 6px #23d6a6cc; }
+.toast-anim { animation: toast-in .25s ease; }
+@keyframes toast-in { from { opacity: 0; transform: translate(24px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">T</div>
+      <div class="brand-name">TraeWork2API</div>
+    </div>
+    <nav class="nav">
+      <a class="nav-item" href="/"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="nav-label">概览</span></a>
+      <a class="nav-item" href="/accounts"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="nav-label">账号</span></a>
+      <a class="nav-item active" href="/models-page"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2"/><path d="M15 2v2"/><path d="M9 20v2"/><path d="M15 20v2"/><path d="M2 9h2"/><path d="M2 15h2"/><path d="M20 9h2"/><path d="M20 15h2"/></svg></span><span class="nav-label">模型</span></a>
+      <a class="nav-item" href="/#/records"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span><span class="nav-label">记录</span></a>
+      <a class="nav-item" href="/#/settings"><span class="nav-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label">设置</span></a>
+    </nav>
+    <div class="sidebar-foot"><span class="foot-dot"></span><span id="footInfo">网关运行中</span></div>
+  </aside>
+  <div class="layout-main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="titles"><span class="title">模型</span><span class="sub">上游可用模型清单</span></div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-default btn-sm" id="btnRefresh"><svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>刷新列表</span></button>
+      </div>
+    </header>
+    <main class="layout-content">
+      <div class="page">
+        <!-- 原生模型：每个模型一张独立方形卡片 -->
+        <section class="model-section">
+          <div class="model-section-head">
+            <span class="card-title">原生模型</span>
+            <span class="card-sub">共 <span id="mdlCount">0</span> 个模型 · 全部由上游 trae 提供</span>
+          </div>
+          <div class="model-grid" id="modelGrid"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast-host" id="toastHost"></div>
+
+<script>
+const CPU_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2"/><path d="M15 2v2"/><path d="M9 20v2"/><path d="M15 20v2"/><path d="M2 9h2"/><path d="M2 15h2"/><path d="M20 9h2"/><path d="M20 15h2"/></svg>';
+const AUTO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+const COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function toast(msg, type) {
+  const host = document.getElementById("toastHost");
+  const el = document.createElement("div");
+  el.className = "toast-item toast-anim t-" + (type || "info");
+  el.innerHTML = '<span class="t-dot"></span><span>' + esc(msg) + "</span>";
+  host.appendChild(el);
+  setTimeout(function () { el.remove(); }, 3200);
+}
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const d = await r.json().catch(function () { return {}; });
+  if (!r.ok) throw new Error((d.error && d.error.message) || ("HTTP " + r.status));
+  return d;
+}
+let MODELS = [];
+function render() {
+  const grid = document.getElementById("modelGrid");
+  grid.innerHTML = MODELS.length ? MODELS.map(modelCard).join("")
+    : '<div class="empty" style="grid-column:1/-1"><div class="empty-icon">' + CPU_SVG + '</div><div class="empty-text">暂无模型，点击右上角「刷新列表」拉取</div></div>';
+  document.getElementById("mdlCount").textContent = MODELS.length;
+}
+function modelCard(m, i) {
+  const isAuto = m.id === "auto";
+  const ci = i % 4;
+  return '<div class="model-card" data-model="' + esc(m.id) + '" title="点击复制 ' + esc(m.id) + '" role="button" tabindex="0">'
+    + '<span class="mc-copy">' + COPY_SVG + "</span>"
+    + '<div class="mc-icon c' + ci + '">' + (isAuto ? AUTO_SVG : CPU_SVG) + "</div>"
+    + '<div class="mc-name">' + esc(m.id) + "</div>"
+    + '<span class="badge ' + (isAuto ? "b-purple" : "b-blue") + '">' + (isAuto ? "auto" : "native") + "</span>"
+    + '<div class="mc-hint">点击复制</div>'
+    + "</div>";
+}
+// 复制模型名：优先 navigator.clipboard（localhost 属安全上下文），失败回退 textarea+execCommand
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* 走回退 */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+async function copyModel(card) {
+  const id = card.dataset.model;
+  const ok = await copyText(id);
+  if (!ok) { toast("复制失败，请手动选择模型名", "error"); return; }
+  card.classList.add("copied");
+  setTimeout(function () { card.classList.remove("copied"); }, 900);
+  toast("已复制 " + id, "success");
+}
+document.getElementById("modelGrid").addEventListener("click", function (ev) {
+  const card = ev.target.closest(".model-card");
+  if (card) copyModel(card);
+});
+document.getElementById("modelGrid").addEventListener("keydown", function (ev) {
+  if (ev.key !== "Enter" && ev.key !== " ") return;
+  const card = ev.target.closest(".model-card");
+  if (!card) return;
+  ev.preventDefault();
+  copyModel(card);
+});
+
+document.getElementById("btnRefresh").addEventListener("click", async function () {
+  const b = this;
+  b.disabled = true;
+  b.querySelector("span").textContent = "刷新中…";
+  try {
+    const r = await api("/api/models/refresh", { method: "POST" });
+    toast("已拉取 " + r.count + " 个模型", "success");
+    await load();
+  } catch (e) { toast("刷新失败：" + e.message, "error"); }
+  b.disabled = false;
+  b.querySelector("span").textContent = "刷新列表";
+});
+async function load() {
+  try {
+    const d = await api("/api/models");
+    MODELS = d.models || [];
+    MODELS.sort(function (a, b) {
+      if (a.id === "auto") return -1;
+      if (b.id === "auto") return 1;
+      return a.id.localeCompare(b.id);
+    });
+    render();
+  } catch (e) {
+    document.getElementById("modelGrid").innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="empty-text">加载失败：' + esc(e.message) + "</div></div>";
+  }
+}
+(async function () {
+  try {
+    const info = await api("/api/system/info");
+    document.getElementById("footInfo").textContent = "端口 " + info.port + " · 运行中";
+  } catch (e) { /* ignore */ }
+})();
+load();
+</script>
+</body>
+</html>

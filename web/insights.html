@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token 去向分析 · TraeWork2API</title>
+<style>
+  :root {
+    --bg: #0f1117; --card: #1a1d27; --border: #2a2e3d; --text: #e6e8ef;
+    --muted: #8b90a3; --accent: #5b8cff; --accent2: #3ddc97; --warn: #ffb454; --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "Segoe UI", "Microsoft YaHei", sans-serif; padding: 24px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .toolbar a { color: var(--accent); font-size: 13px; text-decoration: none; margin-left: auto; }
+  .btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 14px;
+         border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .card .label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .card .value { font-size: 22px; font-weight: 600; }
+  .card .delta { font-size: 12px; margin-top: 4px; }
+  .up { color: var(--warn); } .down { color: var(--accent2); } .na { color: var(--muted); }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  .panel h2 { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: none; }
+  .bar-wrap { background: var(--bg); border-radius: 4px; height: 8px; width: 140px; overflow: hidden; }
+  .bar { height: 100%; background: var(--accent); border-radius: 4px; }
+  .chart { display: flex; align-items: flex-end; gap: 4px; height: 160px; padding-top: 8px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .col .bar-v { width: 100%; max-width: 28px; background: linear-gradient(180deg, var(--accent), #3557b8);
+                border-radius: 4px 4px 0 0; min-height: 2px; }
+  .col .hour { font-size: 10px; color: var(--muted); }
+  .col .tip { font-size: 10px; color: var(--text); white-space: nowrap; }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0; font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Token 去向分析</h1>
+  <div class="sub" id="generated">加载中…</div>
+  <div class="toolbar">
+    <button class="btn" data-days="1">近 1 天</button>
+    <button class="btn active" data-days="7">近 7 天</button>
+    <button class="btn" data-days="30">近 30 天</button>
+    <a href="/">返回管理页</a>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="panel">
+    <h2>24 小时分布（本地时区）</h2>
+    <div class="chart" id="chart"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>按模型</h2>
+      <table><thead><tr><th>模型</th><th class="num">请求</th><th class="num">Tokens</th><th class="num">错误</th><th>占比</th></tr></thead>
+        <tbody id="byModel"></tbody></table>
+      <div class="empty" id="emptyModel" style="display:none">暂无数据</div>
+    </div>
+    <div class="panel">
+      <h2>按账号</h2>
+      <table><thead><tr><th>账号</th><th class="num">请求</th><th class="num">Tokens</th><th class="num">错误</th><th>占比</th></tr></thead>
+        <tbody id="byAccount"></tbody></table>
+      <div class="empty" id="emptyAccount" style="display:none">暂无数据</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function fmt(n) {
+  if (n == null) return "-";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+  return String(n);
+}
+function deltaHtml(v) {
+  if (v == null) return '<div class="delta na">环比 -</div>';
+  const cls = v >= 0 ? "up" : "down";
+  const arrow = v >= 0 ? "▲" : "▼";
+  return '<div class="delta ' + cls + '">' + arrow + " " + Math.abs(v) + '% vs 上一周期</div>';
+}
+const CARDS = [
+  ["requests", "请求数", true], ["tokens", "总 Tokens", true],
+  ["prompt_tokens", "输入 Tokens", false], ["completion_tokens", "输出 Tokens", false],
+  ["errors", "错误数", false], ["avg_latency_ms", "平均延迟", false, "ms"],
+];
+function render(d) {
+  document.getElementById("generated").textContent =
+    "统计窗口：近 " + d.days + " 天 · 生成于 " + new Date(d.generated_at * 1000).toLocaleString("zh-CN");
+  const cards = document.getElementById("cards");
+  cards.innerHTML = CARDS.map(function (c) {
+    const v = c[3] ? d.totals[c[0]] + " " + c[3] : fmt(d.totals[c[0]]);
+    return '<div class="card"><div class="label">' + c[1] + '</div><div class="value">' + v + '</div>'
+      + (c[2] ? deltaHtml(d.delta[c[0]]) : "") + "</div>";
+  }).join("");
+  const byModel = document.getElementById("byModel");
+  const byAccount = document.getElementById("byAccount");
+  const mt = d.by_model.reduce(function (s, r) { return s + r.tokens; }, 0);
+  const at = d.by_account.reduce(function (s, r) { return s + r.tokens; }, 0);
+  byModel.innerHTML = d.by_model.map(function (r) {
+    const pct = mt ? (r.tokens / mt * 100).toFixed(1) : 0;
+    return "<tr><td>" + esc(r.model) + '</td><td class="num">' + fmt(r.requests) + '</td><td class="num">'
+      + fmt(r.tokens) + '</td><td class="num">' + (r.errors || 0) + '</td><td><div class="bar-wrap"><div class="bar" style="width:'
+      + pct + '%"></div></div><div style="font-size:11px;color:var(--muted);margin-top:2px">' + pct + "%</div></td></tr>";
+  }).join("");
+  byAccount.innerHTML = d.by_account.map(function (r) {
+    const pct = at ? (r.tokens / at * 100).toFixed(1) : 0;
+    return "<tr><td>" + esc(r.nickname) + '</td><td class="num">' + fmt(r.requests) + '</td><td class="num">'
+      + fmt(r.tokens) + '</td><td class="num">' + (r.errors || 0) + '</td><td><div class="bar-wrap"><div class="bar" style="width:'
+      + pct + '%;background:var(--accent2)"></div></div><div style="font-size:11px;color:var(--muted);margin-top:2px">' + pct + "%</div></td></tr>";
+  }).join("");
+  document.getElementById("emptyModel").style.display = d.by_model.length ? "none" : "";
+  document.getElementById("emptyAccount").style.display = d.by_account.length ? "none" : "";
+  const mx = Math.max.apply(null, d.by_hour.map(function (h) { return h.tokens; }).concat([1]));
+  document.getElementById("chart").innerHTML = d.by_hour.map(function (h) {
+    const hgt = Math.max(2, h.tokens / mx * 130);
+    return '<div class="col" title="' + h.hour + ":00 · " + h.tokens + " tokens · " + h.requests + ' 请求">'
+      + '<div class="tip">' + (h.tokens ? fmt(h.tokens) : "") + '</div>'
+      + '<div class="bar-v" style="height:' + hgt + 'px"></div>'
+      + '<div class="hour">' + h.hour + "</div></div>";
+  }).join("");
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+async function load(days) {
+  try {
+    const resp = await fetch("/api/usage/insights?days=" + days);
+    const d = await resp.json();
+    if (d.error) throw new Error(d.error.message || "加载失败");
+    render(d);
+  } catch (e) {
+    document.getElementById("generated").textContent = "加载失败：" + e.message;
+  }
+}
+document.querySelectorAll(".btn[data-days]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll(".btn[data-days]").forEach(function (x) { x.classList.remove("active"); });
+    b.classList.add("active");
+    load(parseInt(b.dataset.days, 10));
+  });
+});
+load(7);
+</script>
+</body>
+</html>

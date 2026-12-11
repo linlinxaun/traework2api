@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TraeWork2API 管理台</title>
+    <style>
+      html, body { background: #0d0f12; }
+    </style>
+    <script>
+      // 账号 / 模型已经改成独立方形卡片页面：SPA 的 /account、/models 路由（含 #/ 形式）
+      // 一律先跳到独立页，避免出现两套风格的管理界面。
+      (function () {
+        var p = location.pathname.replace(/\/+$/, "");
+        var h = location.hash || "";
+        if (p === "/account" || p === "/accounts" || h.indexOf("#/account") === 0) {
+          location.replace("/accounts");
+          return;
+        }
+        if (p === "/models" || h.indexOf("#/models") === 0) {
+          location.replace("/models-page");
+          return;
+        }
+        window.addEventListener("hashchange", function () {
+          var hh = location.hash || "";
+          if (hh.indexOf("#/account") === 0) location.replace("/accounts");
+          else if (hh.indexOf("#/models") === 0) location.replace("/models-page");
+        });
+      })();
+    </script>
+    <script type="module" crossorigin src="/static/index-DdIM_g4L.js"></script>
+    <link rel="stylesheet" crossorigin href="/static/index-BD0kJoH1.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
