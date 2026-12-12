@@ -1,6 +1,6 @@
 {
   "name": "traework2api",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TraeWork2API · Node.js/Electron 原生窗口版",
   "main": "electron/main.js",
   "author": "trae2api",
