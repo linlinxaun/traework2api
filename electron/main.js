@@ -148,13 +148,24 @@ function isInstalled() {
 
 function dataDir() {
   if (process.env.DATA_DIR) return process.env.DATA_DIR;
+  const localRoot = process.env.LOCALAPPDATA || app.getPath('appData');
+  const shared = path.join(localRoot, 'TraeWork2API', 'data');
   // 安装版：数据放 %LOCALAPPDATA%\TraeWork2API\data，覆盖安装/升级不会丢账号
-  if (isInstalled()) {
-    const root = process.env.LOCALAPPDATA || app.getPath('appData');
-    return path.join(root, 'TraeWork2API', 'data');
+  if (isInstalled()) return shared;
+  // 绿色版 / 便携版 / 开发：优先 exe 同级 data\；
+  // 若同级还没有库，而共享目录里已有账号库，则直接复用共享目录，避免换目录后“账号变 0 个”
+  const portable = path.join(baseDir(), 'data');
+  try {
+    if (
+      !fs.existsSync(path.join(portable, 'trae2api.db')) &&
+      fs.existsSync(path.join(shared, 'trae2api.db'))
+    ) {
+      return shared;
+    }
+  } catch {
+    /* ignore */
   }
-  // 绿色版 / 便携版 / 开发：数据仍在 exe 同级 data\
-  return path.join(baseDir(), 'data');
+  return portable;
 }
 
 /** 老版本把数据放在安装目录 data\ 里，升级后搬一次到新位置（只搬不删源文件）。 */
