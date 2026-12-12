@@ -203,11 +203,36 @@ class App {
     });
 
     this.route('GET', '/api/system/key', (ctx) => {
-      const origin = String(ctx.req.headers.origin || '');
-      if (origin && !(origin.includes(this.cfg.host) || origin.includes('localhost') || origin.includes('127.0.0.1'))) {
+      // 仅允许本机同源页面读取网关密钥。旧逻辑只检查非空 Origin，
+      // 跨站请求若不带 Origin（如简单 fetch / 资源标签）即可绕过；这里补上
+      // Sec-Fetch-Site 与 Host 两道校验，Host 必须是本机地址。
+      const secFetchSite = String(ctx.req.headers['sec-fetch-site'] || '').toLowerCase();
+      const host = String(ctx.req.headers.host || '').split(':')[0].replace(/^\[|\]$/g, '').toLowerCase();
+      const localHosts = ['127.0.0.1', 'localhost', '::1', String(this.cfg.host || '').toLowerCase()];
+      if (secFetchSite === 'cross-site' || !localHosts.includes(host)) {
         return json({ error: { code: 'forbidden', message: '跨站读取密钥被拒绝' } }, 403);
       }
       return json({ key: this.cfg.effectiveKey() });
+    });
+
+    // 网关面板：一次性返回访问地址 + Key（同样仅限本机同源）
+    this.route('GET', '/api/system/gateway', (ctx) => {
+      const secFetchSite = String(ctx.req.headers['sec-fetch-site'] || '').toLowerCase();
+      const host = String(ctx.req.headers.host || '').split(':')[0].replace(/^\[|\]$/g, '').toLowerCase();
+      const localHosts = ['127.0.0.1', 'localhost', '::1', String(this.cfg.host || '').toLowerCase()];
+      if (secFetchSite === 'cross-site' || !localHosts.includes(host)) {
+        return json({ error: { code: 'forbidden', message: '跨站读取网关信息被拒绝' } }, 403);
+      }
+      const lan = lanAddress();
+      const port = this.cfg.port;
+      return json({
+        port,
+        status: 'running',
+        openai_base_url: `http://127.0.0.1:${port}/v1`,
+        anthropic_base_url: `http://127.0.0.1:${port}`,
+        lan_urls: lan ? [`http://${lan}:${port}/v1`] : [],
+        key: this.cfg.effectiveKey(),
+      });
     });
 
     this.route('GET', '/api/system/regions', () => json(this.cfg.regions));
@@ -1032,6 +1057,7 @@ class App {
     this.route('GET', '/insights', () => this.file('insights.html'));
     this.route('GET', '/accounts', () => this.file('accounts.html'));
     this.route('GET', '/models-page', () => this.file('models.html'));
+    this.route('GET', '/gateway', () => this.file('gateway.html'));
     this.route('GET', '/', () => this.file('index.html'));
   }
 

@@ -62,6 +62,7 @@
 - **概览**：网关状态、账号 / 模型 / 请求数统计、近 24 小时请求趋势（按真实钟点对齐）、路由分布、告警、最近日志
 - **账号**：每个账号一张 **320×320 方形磁贴**，显示积分条、状态徽章，支持切换 / 刷新 / 测积分 / 删除
 - **原生模型**：每个模型一张 **208×208 方形磁贴**，**点一下磁贴就复制模型 ID**，右上角有复制按钮
+- **网关**（`/gateway`）：一张页面看全怎么接——OpenAI Base URL、Anthropic Base URL、本机与局域网地址、网关 Key 全部列出，每项一个复制按钮，照着填进客户端即可
 - **签到日历**：按日汇总的签到记录、连续签到天数、自动签到开关
 - **记录 / 设置**：用量明细、网关 key、端口、签到策略等
 
@@ -187,6 +188,7 @@ console.log(res.choices[0].message.content)
 - **概览**：一眼看今天的状态。请求趋势图横轴是真实本地钟点（如 `06 / 12 / 18 / 00 / 现在`），不是写死的刻度，所以凌晨启动也不会显示错位。
 - **账号**：每个账号一张方形磁贴，磁贴里从上到下是账号名、积分条、状态徽章、操作按钮。积分条颜色随余量变化，一眼能看出哪个号快见底。
 - **原生模型**：所有上游可用模型平铺成方形磁贴，鼠标移上去右上角出现复制按钮，点整张卡也能复制，复制成功有提示。列表会在启动时和点「刷新列表」时更新。
+- **网关**：/gateway 专页，把「客户端该填什么」一次给全：OpenAI Base URL（`http://127.0.0.1:8080/v1`）、Anthropic Base URL（`http://127.0.0.1:8080`）、局域网地址（仅在 `HOST=0.0.0.0` 时有）、网关 Key，逐项可复制。
 - **签到**：按日期汇总展示，一天一行。多个账号同一天签到会合并成「3 个账号 · 今日已签到 +300」，不会出现三行重复记录。
 
 ---
@@ -207,6 +209,12 @@ traework2api/
 ├─ electron/
 │  └─ main.js               # 主进程：窗口 + 启动页 + 拉起服务子进程 + 数据迁移
 ├─ web/                     # 前端静态资源（原生页面 + SPA 资源）
+│  ├─ index.html            # SPA 外壳（概览 / 记录 / 设置）
+│  ├─ accounts.html         # 账号页：方形磁贴
+│  ├─ models.html           # 原生模型页：方形磁贴 + 点卡复制
+│  ├─ gateway.html          # 网关页：Base URL / Key / 局域网地址，可复制
+│  ├─ insights.html         # 用量页
+│  └─ static/               # SPA bundle
 ├─ build/                   # 打包图标等构建资源
 ├─ installer/               # 本地构建产物（体积超限，不进仓库）
 ├─ package.json
@@ -309,6 +317,7 @@ npm run build:portable  # 单文件 portable（不推荐）
 **管理（本地，免鉴权）**
 
 - 概览：`/api/dashboard`、`/api/system/info`
+- 网关面板：`/api/system/gateway`（本机同源才返回地址与 Key）
 - 账号：`/api/accounts`、`/api/accounts/:uid/{switch,refresh,test}`
 - 模型：`/api/models`
 - 积分：`/api/credits/*`
@@ -318,7 +327,7 @@ npm run build:portable  # 单文件 portable（不推荐）
 
 **页面**
 
-- `/`（SPA 概览）、`/accounts`、`/models-page`、`/insights`、`/authorize`（登录回调）
+- `/`（SPA 概览）、`/accounts`、`/models-page`、`/gateway`、`/insights`、`/authorize`（登录回调）
 
 ---
 
@@ -364,6 +373,20 @@ Electron 应用 + NSIS 安装器 + 未签名，是常见的误报来源。介意
 ---
 
 ## 修复记录
+
+### 2026-12-13
+
+- **流式请求中断会让服务子进程崩溃**：`upstream.js` 的 `close()` 里先 `getReader()` 锁住 body，再调用
+  `body.cancel()` 抛 `ERR_INVALID_STATE (ReadableStream is locked)`，而 `cancel()` 返回的是 Promise，
+  外层 `try/catch` 抓不到 rejection，未捕获异常直接把 Node 子进程带走，界面表现为黑屏卡死。
+  现在只取消持有锁的 `reader`，没有 reader 时才回退到取消 body，并统一 `Promise.resolve(...).catch(() => {})`。
+- **网关密钥接口的同源校验太弱**：`/api/system/key` 原来只在「带 Origin 且不是本机」时拒绝，跨站请求不带
+  Origin 就能绕过。现在改为同时校验 `Sec-Fetch-Site` 与 `Host`，Host 必须是 `127.0.0.1 / localhost / ::1 / HOST`；
+  新增的 `/api/system/gateway` 用同一套校验。
+- **新增网关面板**：`/gateway` 页面 + `/api/system/gateway` 接口，一次给全 OpenAI / Anthropic Base URL、
+  局域网地址与网关 Key，都带复制按钮；账号页、模型页、SPA 侧栏同步加了「网关」入口。
+- **绿色版/开发版显示 0 个账号**：数据目录原来只认「exe 同级 `data\`」，换个目录运行就读到空库。
+  现在同级没有 `trae2api.db`、而 `%LOCALAPPDATA%\TraeWork2API\data` 有时，直接复用共享目录。
 
 ### 从 Python 版迁移时
 

@@ -108,13 +108,16 @@ class StreamResponse {
   }
 
   close() {
+    // 注意：getReader() 会锁定 body，再调用 body.cancel() 会抛
+    // ERR_INVALID_STATE(ReadableStream is locked)。而且 cancel() 返回 Promise，
+    // try/catch 抓不到 rejection —— 之前正是这里未捕获导致服务子进程崩溃、界面黑屏卡死。
+    // 只取消 reader（它持有锁）；没有 reader 时才回退到直接取消 body，且都吞掉 Promise 错误。
     try {
-      if (this.reader) this.reader.cancel();
-    } catch {
-      /* ignore */
-    }
-    try {
-      if (this.resp.body) this.resp.body.cancel();
+      if (this.reader) {
+        Promise.resolve(this.reader.cancel()).catch(() => {});
+      } else if (this.resp.body) {
+        Promise.resolve(this.resp.body.cancel()).catch(() => {});
+      }
     } catch {
       /* ignore */
     }

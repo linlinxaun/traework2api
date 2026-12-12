@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网关 · TraeWork2API 管理台</title>
+<style>
+:root {
+  --bg: #0c0e12; --card: #14171d; --card-2: #1a1e26; --card-3: #212630; --border: #262c37;
+  --border-soft: #1f242d; --text: #e9edf5; --text-2: #c2c9d6; --text-3: #7e8798;
+  --accent: #23d6a6; --accent-2: #1ab88e; --accent-soft: rgba(35, 214, 166, .13);
+  --purple: #7c5cff; --blue: #4b8cff; --orange: #f0a63a; --red: #f2555a;
+  --sidebar-w: 212px; --radius: 14px; --radius-sm: 9px;
+  --font: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.6; min-width: 1024px; }
+a { color: var(--accent); text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.app-layout { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; height: 100vh; width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--card); border-right: 1px solid var(--border-soft); padding: 20px 14px; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; margin-bottom: 26px; padding: 0 6px; }
+.brand .logo { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+  color: #fff; background: linear-gradient(135deg, #23d6a6, #7c5cff); font-size: 15px; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-item { display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 12px; border-radius: var(--radius-sm);
+  color: var(--text-3); font-size: 13px; }
+.nav-item:hover { background: var(--card-2); color: var(--text-2); text-decoration: none; }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.nav-item .ic { width: 16px; height: 16px; flex-shrink: 0; }
+.sidebar-foot { margin-top: auto; display: flex; align-items: center; gap: 7px; padding: 12px 8px 0; color: var(--text-3); font-size: 12px; }
+.foot-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.layout-main { flex: 1; min-width: 0; }
+.topbar { height: 64px; border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; padding: 0 30px; }
+.titles { display: flex; flex-direction: column; }
+.titles .title { font-size: 16px; font-weight: 700; }
+.titles .sub { font-size: 12px; color: var(--text-3); }
+.layout-content { padding: 26px 30px; max-width: 1100px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.card-title { font-size: 14px; font-weight: 700; }
+.card-sub { font-size: 12px; color: var(--text-3); }
+.status-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+.status-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field-label { font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+.copy-row { display: flex; align-items: stretch; gap: 8px; }
+.copy-val { flex: 1; min-width: 0; background: var(--card-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn { background: var(--card-2); border: 1px solid var(--border); color: var(--text-2); padding: 0 14px;
+  border-radius: var(--radius-sm); font-size: 12.5px; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #04120d; font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.tip { font-size: 12px; color: var(--text-3); line-height: 1.7; }
+pre { background: var(--card-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px;
+  overflow: auto; font-family: var(--mono); font-size: 12px; color: var(--text-2); margin-top: 10px; }
+.toast-host { position: fixed; right: 22px; bottom: 22px; display: flex; flex-direction: column; gap: 8px; z-index: 99; }
+.toast-item { background: var(--card-3); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">T</div><div>TraeWork2API</div></div>
+    <nav class="nav">
+      <a class="nav-item" href="/"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>概览</a>
+      <a class="nav-item" href="/accounts"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/></svg>账号</a>
+      <a class="nav-item" href="/models-page"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>模型</a>
+      <a class="nav-item active" href="/gateway"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/></svg>网关</a>
+      <a class="nav-item" href="/#/records"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>记录</a>
+      <a class="nav-item" href="/#/settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a2 2 0 0 0 .4 2.2l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a2 2 0 0 0-2.2-.4 2 2 0 0 0-1.2 1.8V21a2 2 0 1 1-4 0v-.1A2 2 0 0 0 8.4 19a2 2 0 0 0-2.2.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a2 2 0 0 0 .4-2.2 2 2 0 0 0-1.8-1.2H2a2 2 0 1 1 0-4h.1A2 2 0 0 0 4 8.4a2 2 0 0 0-.4-2.2l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a2 2 0 0 0 2.2.4A2 2 0 0 0 10 2.4V2a2 2 0 1 1 4 0v.1a2 2 0 0 0 1.2 1.8 2 2 0 0 0 2.2-.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a2 2 0 0 0-.4 2.2 2 2 0 0 0 1.8 1.2H22a2 2 0 1 1 0 4h-.1a2 2 0 0 0-1.5 1.2z"/></svg>设置</a>
+    </nav>
+    <div class="sidebar-foot"><span class="foot-dot"></span><span id="footInfo">网关状态加载中…</span></div>
+  </aside>
+  <div class="layout-main">
+    <header class="topbar"><div class="titles"><span class="title">网关</span><span class="sub">访问地址、API Key 与客户端接入</span></div></header>
+    <main class="layout-content">
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">网关状态</div><div class="card-sub">本机 HTTP 服务，端口被占用时自动顺延</div></div>
+          <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">检测中</span></span>
+        </div>
+        <div class="grid2">
+          <div>
+            <div class="field"><div class="field-label">监听端口</div><div class="copy-row"><div class="copy-val mono" id="port">—</div><button class="btn" data-copy="port">复制</button></div></div>
+            <div class="field"><div class="field-label">OpenAI 兼容 Base URL</div><div class="copy-row"><div class="copy-val mono" id="openaiUrl">—</div><button class="btn" data-copy="openaiUrl">复制</button></div></div>
+            <div class="field"><div class="field-label">Anthropic 兼容 Base URL</div><div class="copy-row"><div class="copy-val mono" id="anthropicUrl">—</div><button class="btn" data-copy="anthropicUrl">复制</button></div></div>
+          </div>
+          <div>
+            <div class="field"><div class="field-label">网关 API Key</div><div class="copy-row"><div class="copy-val mono" id="apiKey">—</div><button class="btn" id="toggleKey">显示</button><button class="btn primary" data-copy="apiKey">复制</button></div></div>
+            <div class="field" id="lanWrap" style="display:none"><div class="field-label">局域网地址（需放行防火墙）</div><div class="copy-row"><div class="copy-val mono" id="lanUrl">—</div><button class="btn" data-copy="lanUrl">复制</button></div></div>
+            <div class="tip">网关 Key 是唯一鉴权凭据，请勿泄露。也可在数据目录的 <span class="mono">gateway_key.txt</span> 中查看。</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">客户端接入示例</div><div class="card-sub">把 Base URL 与 Key 填入任意 OpenAI / Anthropic 兼容客户端</div></div></div>
+        <div class="tip">OpenAI Python：OpenAI(base_url="&lt;OpenAI Base URL&gt;", api_key="&lt;网关 API Key&gt;")</div>
+        <pre id="curlExample">加载中…</pre>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast-host" id="toastHost"></div>
+<script>
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function toast(msg){var h=document.getElementById("toastHost"),e=document.createElement("div");e.className="toast-item";e.textContent=msg;h.appendChild(e);setTimeout(function(){e.remove();},2600);}
+async function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(t);return true;}}catch(e){}try{var x=document.createElement("textarea");x.value=t;x.style.position="fixed";x.style.opacity="0";document.body.appendChild(x);x.select();var ok=document.execCommand("copy");document.body.removeChild(x);return ok;}catch(e){return false;}}
+let GW=null, keyShown=false;
+function setText(id,v){document.getElementById(id).textContent=v||"—";}
+function render(){
+  if(!GW) return;
+  setText("port",GW.port);
+  setText("openaiUrl",GW.openai_base_url);
+  setText("anthropicUrl",GW.anthropic_base_url);
+  setText("apiKey",keyShown?GW.key:(GW.key?"••••••••••••••••••••":"—"));
+  if(GW.lan_urls&&GW.lan_urls.length){document.getElementById("lanWrap").style.display="";setText("lanUrl",GW.lan_urls[0]);}else{document.getElementById("lanWrap").style.display="none";}
+  var ok=GW.status==="running";
+  document.getElementById("statusText").textContent=ok?"运行中":"异常";
+  document.getElementById("footInfo").textContent=ok?"网关运行中":"网关异常";
+  document.getElementById("curlExample").textContent=
+    "curl "+GW.openai_base_url+"/models \\\n"+
+    "  -H \"Authorization: Bearer <网关 API Key>\"\n\n"+
+    "# Anthropic 协议\n"+
+    "curl "+GW.anthropic_base_url+"/v1/messages \\\n"+
+    "  -H \"x-api-key: <网关 API Key>\" \\\n"+
+    "  -H \"anthropic-version: 2023-06-01\"";
+}
+document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",async function(){
+  var id=b.getAttribute("data-copy");var v=id==="apiKey"?GW.key:document.getElementById(id).textContent;
+  toast(await copyText(v||"")?"已复制":"复制失败");});});
+document.getElementById("toggleKey").addEventListener("click",function(){keyShown=!keyShown;this.textContent=keyShown?"隐藏":"显示";render();});
+async function load(){
+  try{
+    var r=await fetch("/api/system/gateway");var d=await r.json();
+    if(!r.ok)throw new Error((d.error&&d.error.message)||"HTTP "+r.status);
+    GW=d;render();
+  }catch(e){document.getElementById("statusText").textContent="读取失败";document.getElementById("footInfo").textContent="网关信息读取失败";toast(e.message);}
+}
+load();setInterval(load,5000);
+</script>
+</body>
+</html>
